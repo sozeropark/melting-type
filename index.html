@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>녹는 글자 실험실</title>
+<meta name="claude:search" content="기후변화와 타이포그래피를 연구하는 웹사이트의 시제품으로, 기온 슬라이더와 IPCC 시나리오 재생에 따라 글자가 흘러내리며 녹는 인터랙티브 실험 페이지입니다. 글자 위를 누르면 그 자리가 더 빨리 녹고, 문구와 폰트를 바꿔 볼 수 있습니다. 워밍 스트라이프 색 띠, 캔버스와 SVG goo 필터로 만든 녹는 텍스트 효과, 구현 방법 비교표가 함께 있습니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700;900&family=Noto+Serif+KR:wght@900&family=Archivo+Black&family=Bodoni+Moda:opsz,wght@6..96,900&display=swap" rel="stylesheet">
+<style>
+/* VOICE  occasion: a research site's lab bench, calm text around one loud experiment
+   IDEA   a specimen of type left out in the heat, read against the "warming stripes" climate chart
+   PICTURE the word itself, melting on canvas: bodies sag, every stroke drips, drips pool on the floor
+   COLOUR white / near-black, the blue-to-red warming-stripe scale as slider track and stage tint
+   TYPE   Noto Sans KR 900 headings + Noto Sans KR text; specimen faces chosen by the visitor
+   LAYOUT title row, full-bleed stage, controls under it; phone: title, stage, controls stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1013);--ink:light-dark(#111418,#eef3f5);--mute:light-dark(#5a636b,#9aa6ae);--line:light-dark(#dfe4e7,#2a3237);--panel:light-dark(#f3f5f6,#151b1f);--hot:#d7301f;--cool:#2171b5;--tc:#9ecae1}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip;word-break:keep-all}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+a{color:inherit}
+nav{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;justify-content:space-between;padding:16px max(5vw,16px);border-bottom:1px solid var(--line)}
+nav b{font-weight:900;font-size:18px;letter-spacing:-.02em}
+nav div{display:flex;flex-wrap:wrap;gap:4px 20px;font-size:15px}
+nav div a{text-decoration:none;color:var(--mute)}
+nav div a:hover{color:var(--ink)}
+.head{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:12px 48px;align-items:end;padding-bottom:20px}
+h1{font-size:clamp(32px,4.6vw,52px);line-height:1.05;letter-spacing:-.02em;font-weight:900;margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--mute);max-width:44ch}
+.stage{position:relative;height:clamp(360px,56vh,580px);background:color-mix(in oklab,var(--tc) 26%,var(--bg));transition:background .4s;color:var(--ink);touch-action:none;cursor:crosshair;overflow:hidden;user-select:none;-webkit-user-select:none}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;filter:url(#goo)}
+.floor{position:absolute;left:0;right:0;top:88%;height:1px;background:color-mix(in oklab,var(--ink) 18%,transparent)}
+.readout{position:absolute;top:16px;right:max(5vw,16px);text-align:right;pointer-events:none}
+.readout b{display:block;font-size:clamp(30px,4vw,44px);line-height:1;font-weight:900;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.readout span{font-size:14px;color:color-mix(in oklab,var(--ink) 72%,transparent)}
+.hint{position:absolute;left:max(5vw,16px);bottom:12px;font-size:13px;color:color-mix(in oklab,var(--ink) 70%,transparent);pointer-events:none}
+.glow{position:absolute;width:140px;height:140px;margin:-70px 0 0 -70px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,120,40,.45),rgba(255,80,20,0));pointer-events:none;opacity:0;transition:opacity .2s}
+.glow.on{opacity:1}
+.ctrl{display:grid;gap:22px;padding-top:24px}
+.temp label{display:flex;justify-content:space-between;gap:12px;font-weight:700;margin-bottom:6px}
+.temp label span{font-weight:400;color:var(--mute);font-size:14px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;background:transparent;margin:0;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:18px;border-radius:3px;background:var(--stripes)}
+input[type=range]::-moz-range-track{height:18px;border-radius:3px;background:var(--stripes)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;margin-top:-6px;border-radius:50%;background:#fff;border:3px solid #111418;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:#fff;border:3px solid #111418}
+input:focus-visible,button:focus-visible,select:focus-visible{outline:3px solid var(--cool);outline-offset:2px}
+.ticks{position:relative;height:22px;font-size:13px;color:var(--mute);margin:0 15px}
+.ticks i{position:absolute;transform:translateX(-50%);font-style:normal;white-space:nowrap}
+.ticks i.mark{color:var(--ink);font-weight:700}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) minmax(0,1.2fr);gap:20px 28px;align-items:end}
+.f label,.f .lb{display:block;font-size:14px;font-weight:700;margin-bottom:6px}
+input[type=text],select{width:100%;height:44px;font:16px "Noto Sans KR",sans-serif;color:var(--ink);background:var(--bg);border:1px solid color-mix(in oklab,var(--ink) 35%,transparent);border-radius:6px;padding:0 12px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button,.btn{height:44px;padding:0 14px;border-radius:6px;border:1px solid color-mix(in oklab,var(--ink) 30%,transparent);background:var(--bg);color:var(--ink);font:15px "Noto Sans KR",sans-serif;cursor:pointer;white-space:nowrap}
+.chips button:hover,.btn:hover{border-color:var(--ink)}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.play{display:flex;gap:8px}
+.play select{flex:1}
+.btn.go{background:var(--hot);border-color:var(--hot);color:#fff;font-weight:700}
+.btn.ice{background:var(--cool);border-color:var(--cool);color:#fff}
+.btns{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px;color:var(--mute)}
+.note{font-size:13px;color:var(--mute);margin:0}
+h2{font-size:clamp(26px,3vw,34px);line-height:1.1;letter-spacing:-.02em;font-weight:900;margin:0 0 12px;text-wrap:balance}
+h3{font-size:18px;margin:0 0 6px;font-weight:700}
+.how{border-top:1px solid var(--line)}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;margin-top:28px}
+.steps p{margin:0 0 12px;color:var(--mute)}
+.code{position:relative}
+pre{overflow-x:auto;margin:0;padding:14px 14px 14px;background:var(--panel);border-radius:6px;font:13px/1.55 ui-monospace,Menlo,Consolas,monospace}
+.copy{position:absolute;top:6px;right:6px;height:32px;padding:0 10px;font-size:13px}
+.cmp{background:var(--panel)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;margin-top:20px;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:12px 14px 12px 0;border-bottom:1px solid var(--line)}
+th{font-size:14px;color:var(--mute);font-weight:500}
+tr.me td:first-child{font-weight:700;color:var(--hot)}
+.ideas{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:28px 48px}
+.ideas ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 32px}
+.ideas li p{margin:0;color:var(--mute)}
+.ideas li b{display:block;font-size:17px;margin-bottom:4px}
+.strip{height:14px;background:var(--stripes)}
+footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px;font-size:14px;color:var(--mute)}
+@media(max-width:900px){.steps{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.row .fonts{grid-column:1/-1;order:3}.ideas{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.head{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:minmax(0,1fr)}.ideas ul{grid-template-columns:minmax(0,1fr)}.ticks .hide{display:none}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mute);font-size:13px}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="goo" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB"><feGaussianBlur id="gb" in="SourceGraphic" stdDeviation="1"/><feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -10"/></filter></svg>
+
+<nav aria-label="사이트"><b>녹는 글자 연구소</b><div><a href="#lab">실험</a><a href="#how">원리</a><a href="#cmp">방법 비교</a><a href="#ideas">활용 아이디어</a></div></nav>
+
+<main>
+<section id="lab">
+  <div class="band head wrap" style="padding-bottom:20px">
+    <h1>기온이 오르면 글자도 녹습니다</h1>
+    <p class="lede">산업화 이전 대비 지구 평균기온을 올리거나 시나리오를 재생해 보세요. 글자 위를 누르고 있으면 그 자리가 더 빨리 녹습니다.</p>
+  </div>
+  <div class="stage" id="stage" aria-label="녹는 글자 실험 화면">
+    <canvas id="cv" role="img" aria-label="녹는 글자"></canvas>
+    <div class="floor"></div>
+    <div class="glow" id="glow"></div>
+    <div class="readout" aria-live="polite"><b id="tv">+1.3°C</b><span id="tl">지금 무렵</span></div>
+    <div class="hint">누르고 있으면 데워집니다 · 되얼리는 데는 녹을 때보다 오래 걸립니다</div>
+  </div>
+  <div class="band wrap ctrl" style="padding-top:24px">
+    <div class="temp">
+      <label for="temp">지구 평균기온 상승 <span>산업화 이전(1850–1900) 대비</span></label>
+      <input type="range" id="temp" min="0" max="4.5" step="0.05" value="1.3">
+      <div class="ticks" id="ticks"></div>
+    </div>
+    <div class="row">
+      <div class="f"><label for="txt">녹일 문구</label><input type="text" id="txt" value="녹는 글자" maxlength="16" autocomplete="off"></div>
+      <div class="f fonts"><span class="lb" id="fl">폰트</span><div class="chips" id="fonts" role="group" aria-labelledby="fl"></div></div>
+      <div class="f"><label for="scen">1850 → 2100 재생 (IPCC 시나리오)</label>
+        <div class="play"><select id="scen"></select><button class="btn go" id="play" type="button">재생</button></div></div>
+    </div>
+    <div class="btns"><button class="btn ice" id="reset" type="button">다시 얼리기</button><span>과거 구간은 관측 기온을 매끄럽게 다듬은 대략값, 미래 구간은 IPCC 6차 보고서 시나리오별 최적 추정치(2041–2060, 2081–2100)를 이은 선입니다.</span></div>
+  </div>
+</section>
+
+<div class="strip" aria-hidden="true"></div>
+
+<section id="how" class="band how">
+  <div class="wrap">
+    <h2>녹는 효과는 세 단계로 만듭니다</h2>
+    <p class="lede" style="max-width:70ch">글자를 이미지로 바꾼 뒤 2px 폭의 세로 기둥으로 잘게 나누고, 기둥마다 온도에 따라 다르게 처지고 흘러내리게 합니다. 마지막에 SVG 필터로 가는 줄기들을 둥근 액체 방울로 합칩니다. 라이브러리 없이 캔버스와 SVG만 씁니다.</p>
+    <div class="steps">
+      <div><h3>1. 기둥마다 잉크의 끝을 찾는다</h3><p>보이지 않는 캔버스에 글자를 그리고, 획이 끝나는 아래쪽 가장자리를 기둥마다 기록합니다. 물방울은 여기서 떨어집니다.</p>
+        <div class="code"><button class="btn copy" type="button">복사</button><pre><code>const px = sctx.getImageData(0, 0, w, h).data;
+for (let x = 0; x &lt; w; x += COL) {
+  for (let y = h - 1; y &gt;= 0; y--) {
+    if (px[(y * w + x) * 4 + 3] &gt; 128) {
+      bottoms[x / COL] = y; break;
+    }
+  }
+}</code></pre></div></div>
+      <div><h3>2. 처지고, 흘러내린다</h3><p>기둥마다 미리 정한 무작위 길이에 온도를 곱합니다. 몸통은 살짝 내려앉고, 끝에서는 줄기와 물방울이 자랍니다.</p>
+        <div class="code"><button class="btn copy" type="button">복사</button><pre><code>for (let i = 0; i &lt; cols; i++) {
+  const x = i * COL;
+  const sag = melt * sagNoise[i] * 12;
+  ctx.drawImage(src, x, 0, COL, h, x, sag, COL, h);
+  const len = melt * dripProfile[i] * maxDrip;
+  const y = bottoms[i] + sag;
+  ctx.fillRect(x, y, COL, len);
+  ctx.beginPath();
+  ctx.arc(x + COL / 2, y + len, COL * 1.5, 0, 7);
+  ctx.fill();
+}</code></pre></div></div>
+      <div><h3>3. 액체처럼 뭉치게 한다</h3><p>흐리게 한 뒤 투명도 대비를 확 높이면 가까운 줄기끼리 붙고 끝이 둥글어집니다. 이 페이지는 온도가 오를수록 흐림 값을 키웁니다.</p>
+        <div class="code"><button class="btn copy" type="button">복사</button><pre><code>&lt;svg width="0" height="0"&gt;
+  &lt;filter id="goo"&gt;
+    &lt;feGaussianBlur in="SourceGraphic"
+      stdDeviation="3"/&gt;
+    &lt;feColorMatrix values="1 0 0 0 0
+      0 1 0 0 0  0 0 1 0 0
+      0 0 0 22 -10"/&gt;
+  &lt;/filter&gt;
+&lt;/svg&gt;
+&lt;style&gt;canvas { filter: url(#goo) }&lt;/style&gt;</code></pre></div></div>
+    </div>
+  </div>
+</section>
+
+<section id="cmp" class="band cmp">
+  <div class="wrap">
+    <h2>흘러내리는 느낌에는 캔버스 방식이 가장 가볍습니다</h2>
+    <p class="lede" style="max-width:70ch">다른 방식들은 아래와 같습니다. 실제 사이트에서는 첫 화면에 캔버스나 WebGL을 쓰고, 본문 제목에는 가벼운 SVG 필터나 가변 폰트를 섞는 구성이 좋습니다.</p>
+    <div class="scroll"><table class="stack">
+      <thead><tr><th>방식</th><th>보이는 모습</th><th>문구 바꾸기</th><th>성능 부담</th><th>어울리는 자리</th></tr></thead>
+      <tbody>
+        <tr class="me"><td>캔버스 기둥 + goo 필터 (이 페이지)</td><td>아래로 흐르는 줄기와 물방울, 바닥에 고이는 웅덩이</td><td>즉시</td><td>보통</td><td>메인 체험, 폰트 비교 실험</td></tr>
+        <tr><td>SVG 왜곡 필터 (feTurbulence + feDisplacementMap)</td><td>아지랑이처럼 일렁임, 흘러내리지는 않음</td><td>즉시, 실제 텍스트라 검색·복사 가능</td><td>낮음</td><td>섹션 제목, 강조 문구</td></tr>
+        <tr><td>가변 폰트 축 애니메이션</td><td>굵기·폭이 부풀거나 가늘어짐</td><td>즉시, 실제 텍스트</td><td>매우 낮음</td><td>스크롤에 따라 변하는 제목</td></tr>
+        <tr><td>WebGL 셰이더 (Three.js 등)</td><td>광택, 굴절, 물리 흐름까지 가장 사실적</td><td>즉시, 글자를 텍스처로 변환</td><td>높음</td><td>대표 장면 하나</td></tr>
+        <tr><td>미리 만든 영상·Lottie</td><td>디자이너가 정한 그대로</td><td>불가</td><td>낮음</td><td>로고, 정해진 타이틀</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+</section>
+
+<section id="ideas" class="band">
+  <div class="wrap ideas">
+    <div><h2>연구 사이트에서 이렇게 쓸 수 있습니다</h2><p class="note" style="font-size:15px">글자가 녹는 모습을 장식으로 끝내지 않고 실제 기후 자료와 연결하면 연구 사이트의 주장이 됩니다.</p></div>
+    <ul>
+      <li><b>실제 기온 자료와 연결</b><p>NASA GISTEMP나 Berkeley Earth의 연도별 기온 편차를 녹는 정도에 그대로 대응시킵니다. 위의 재생 버튼이 그 축소판입니다.</p></li>
+      <li><b>스크롤이 곧 시간</b><p>페이지를 내릴수록 1850년에서 2100년으로 흐르게 하면, 읽는 동안 제목이 조금씩 무너집니다.</p></li>
+      <li><b>폰트마다 다른 녹는점</b><p>같은 온도에서 굵은 고딕, 가는 세리프, 한글과 라틴이 어떻게 다르게 무너지는지 나란히 보여 주고, 언제부터 읽기 어려운지 방문자에게 묻습니다.</p></li>
+      <li><b>방문자의 단어</b><p>각자 지키고 싶은 단어를 녹여 보고, 그 장면을 이미지로 저장해 공유하게 합니다.</p></li>
+      <li><b>접근성</b><p>움직임 줄이기 설정에서는 애니메이션 없이 결과 장면만 보여 주고, 화면낭독기에는 원래 문구를 텍스트로 전달합니다.</p></li>
+      <li><b>되돌림의 비대칭</b><p>녹는 속도보다 다시 굳는 속도를 훨씬 느리게 두어, 피해는 빠르고 회복은 느리다는 점을 몸으로 느끼게 합니다.</p></li>
+    </ul>
+  </div>
+</section>
+</main>
+<footer class="band" style="padding-block:24px;border-top:1px solid var(--line)"><span>녹는 글자 연구소 · 시제품</span><span>기후 시나리오: IPCC AR6 WG1 요약본 표 SPM.1</span></footer>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const STR=['#08306b','#08519c','#2171b5','#4292c6','#6baed6','#9ecae1','#c6dbef','#deebf7','#fee0d2','#fcbba1','#fc9272','#fb6a4a','#ef3b2c','#cb181d','#a50f15','#67000d'];
+document.documentElement.style.setProperty('--stripes','linear-gradient(90deg,'+STR.map((c,i)=>`${c} ${i/STR.length*100}% ${(i+1)/STR.length*100}%`).join(',')+')');
+const MAXT=4.5;
+const FONTS=[{n:'Black Han Sans',f:'"Black Han Sans"',w:400},{n:'Noto Sans 900',f:'"Noto Sans KR"',w:900},{n:'Noto Serif 900',f:'"Noto Serif KR"',w:900},{n:'Archivo Black',f:'"Archivo Black","Noto Sans KR"',w:400},{n:'Bodoni Moda',f:'"Bodoni Moda","Noto Serif KR"',w:900}];
+const SC=[{n:'SSP1-1.9 매우 낮은 배출',m:1.6,e:1.4},{n:'SSP1-2.6 낮은 배출',m:1.7,e:1.8},{n:'SSP2-4.5 중간 배출',m:2.0,e:2.7},{n:'SSP3-7.0 높은 배출',m:2.1,e:3.6},{n:'SSP5-8.5 매우 높은 배출',m:2.4,e:4.4}];
+const HIST=[[1850,0],[1900,.05],[1940,.25],[1970,.3],[1990,.55],[2010,.95],[2024,1.3]];
+const TICK=[[0,'0°C'],[1.5,"1.5 파리협정",1],[2,'2°C'],[3,'3°C'],[4,'4°C']];
+$('#ticks').innerHTML=TICK.map(t=>`<i class="${t[2]?'mark':''} ${t[3]?'hide':''}" style="left:${t[0]/MAXT*100}%">${t[1]}</i>`).join('');
+$('#scen').innerHTML=SC.map((s,i)=>`<option value="${i}" ${i==2?'selected':''}>${s.n} · 2100년 +${s.e}°C</option>`).join('');
+
+const stage=$('#stage'),cv=$('#cv'),ctx=cv.getContext('2d'),src=document.createElement('canvas'),sctx=src.getContext('2d',{willReadFrequently:true});
+const gb=$('#gb'),slider=$('#temp'),txt=$('#txt'),glow=$('#glow');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+const COL=2;
+let W=0,H=0,dpr=1,cw=2,cols=0,ink='#111',T=1.3,Tt=1.3,font=0,playing=null,lastStd=-1;
+let prof,sagP,cur,local,pool,runs,gTop=0,gBot=0,floorY=0,heating=null;
+
+function rnd(seed){let s=seed%2147483647||1;return()=>(s=s*16807%2147483647)/2147483647}
+function seedShape(){
+  const r=rnd(7919);prof=new Float32Array(cols);sagP=new Float32Array(cols);
+  const ph=[r()*9,r()*9,r()*9];
+  for(let i=0;i<cols;i++){prof[i]=.03+.06*(Math.sin(i*.05+ph[0])+1)/2;sagP[i]=.5+.5*Math.sin(i*.021+ph[1])*Math.sin(i*.047+ph[2])}
+  const n=Math.max(6,Math.round(cols/16));
+  for(let k=0;k<n;k++){const c=r()*cols,w=1+r()*3,L=.2+r()*.9;
+    for(let i=Math.max(0,Math.floor(c-w*3));i<Math.min(cols,Math.ceil(c+w*3));i++)prof[i]+=L*Math.exp(-(((i-c)/w)**2))}
+}
+function readInk(){ink=getComputedStyle(stage).color}
+function renderSrc(){
+  const w=src.width,h=src.height,F=FONTS[font],t=txt.value.trim()||' ';
+  sctx.clearRect(0,0,w,h);
+  sctx.font=`${F.w} 100px ${F.f},sans-serif`;
+  const m=sctx.measureText(t).width||1;
+  const sz=Math.min(h*.3,w*.86*100/m);
+  sctx.font=`${F.w} ${sz}px ${F.f},sans-serif`;
+  const met=sctx.measureText(t),asc=met.actualBoundingBoxAscent||sz*.8,desc=met.actualBoundingBoxDescent||0;
+  gTop=Math.max(h*.2,80*dpr);const base=gTop+asc;gBot=base+desc;floorY=h*.88;
+  sctx.fillStyle=ink;sctx.textAlign='center';sctx.textBaseline='alphabetic';sctx.fillText(t,w/2,base);
+  const px=sctx.getImageData(0,0,w,h).data,y0=Math.max(0,Math.floor(gTop-asc*.3)),y1=Math.min(h-1,Math.ceil(gBot+4));
+  runs=new Float32Array(cols*4).fill(-1);
+  for(let i=0;i<cols;i++){const x=Math.min(w-1,Math.floor(i*cw+cw/2));let k=0,inInk=false;
+    for(let y=y0;y<=y1&&k<4;y++){const a=px[(y*w+x)*4+3]>128;if(inInk&&!a){runs[i*4+k++]=y}inInk=a}}
+}
+function resize(){
+  const r=stage.getBoundingClientRect();W=r.width;H=r.height;dpr=Math.min(2,devicePixelRatio||1);
+  cv.width=src.width=Math.round(W*dpr);cv.height=src.height=Math.round(H*dpr);
+  cw=COL*dpr;cols=Math.ceil(cv.width/cw);
+  cur=new Float32Array(cols);local=new Float32Array(cols);pool=new Float32Array(cols);
+  seedShape();readInk();renderSrc();
+}
+function describe(t){
+  if(t<.5)return'산업화 이전과 비슷한 기온';
+  if(t<1.1)return'20세기 후반 수준';
+  if(t<1.45)return'지금 무렵 (약 +1.3°C)';
+  if(t<1.8)return'파리협정 1.5°C 목표선을 넘어섬';
+  if(t<2.3)return'2°C 안팎, 협정의 상한선';
+  if(t<3.2)return'지금 정책이 이어질 때 예상되는 범위';
+  return'고배출 시나리오의 세기말';
+}
+function anomaly(y,s){
+  const P=HIST.concat([[2050,s.m],[2100,s.e]]);
+  for(let i=1;i<P.length;i++)if(y<=P[i][0]){const a=P[i-1],b=P[i],u=(y-a[0])/(b[0]-a[0]);return a[1]+(b[1]-a[1])*(u*u*(3-2*u))}
+  return s.e;
+}
+function setReadout(label){$('#tv').textContent=(T>=0?'+':'')+T.toFixed(1)+'°C';$('#tl').textContent=label||describe(T);
+  const u=Math.min(.999,Math.max(0,T/MAXT));stage.style.setProperty('--tc',STR[Math.floor(u*STR.length)])}
+
+$('#fonts').innerHTML=FONTS.map((F,i)=>`<button type="button" aria-pressed="${i==font}" data-i="${i}" style="font-family:${F.f.replace(/"/g,"'")},sans-serif;font-weight:${F.w}">${F.n}</button>`).join('');
+$('#fonts').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;font=+b.dataset.i;
+  for(const x of $('#fonts').children)x.setAttribute('aria-pressed',x===b);
+  try{await document.fonts.load(`${FONTS[font].w} 100px ${FONTS[font].f}`,txt.value)}catch(_){}renderSrc()});
+let pend=0;txt.addEventListener('input',()=>{cancelAnimationFrame(pend);pend=requestAnimationFrame(async()=>{try{await document.fonts.load(`${FONTS[font].w} 100px ${FONTS[font].f}`,txt.value)}catch(_){}renderSrc()})});
+slider.addEventListener('input',()=>{playing=null;$('#play').textContent='재생';Tt=+slider.value});
+$('#play').addEventListener('click',()=>{if(playing){playing=null;$('#play').textContent='재생';return}
+  playing={t0:performance.now(),s:SC[+$('#scen').value]};$('#play').textContent='멈춤'});
+$('#reset').addEventListener('click',()=>{playing=null;$('#play').textContent='재생';local.fill(0);Tt=0;slider.value=0});
+for(const b of document.querySelectorAll('.copy'))b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(b.nextElementSibling.textContent);b.textContent='복사됨'}catch(_){b.textContent='복사 안 됨'}setTimeout(()=>b.textContent='복사',1500)});
+
+function pt(e){const r=stage.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
+stage.addEventListener('pointerdown',e=>{heating=pt(e);stage.setPointerCapture(e.pointerId);glow.classList.add('on');glow.style.left=heating.x+'px';glow.style.top=heating.y+'px'});
+stage.addEventListener('pointermove',e=>{if(!heating)return;heating=pt(e);glow.style.left=heating.x+'px';glow.style.top=heating.y+'px'});
+const stop=()=>{heating=null;glow.classList.remove('on')};
+stage.addEventListener('pointerup',stop);stage.addEventListener('pointercancel',stop);
+
+function frame(now){
+  if(playing){const dur=11000,u=Math.min(1,(now-playing.t0)/dur),y=Math.round(1850+250*u);
+    T=anomaly(1850+250*u,playing.s);Tt=T;slider.value=T;setReadout(`${y}년 · ${playing.s.n.split(' ')[0]}`);
+    if(u>=1){playing=null;$('#play').textContent='재생'}}
+  else{T+=(Tt-T)*(reduce.matches?1:.08);setReadout()}
+  const g=Math.max(0,Math.min(1.2,(T-.15)/4.2));
+  if(heating){const c=heating.x*dpr/cw,R=55*dpr/cw;
+    for(let i=Math.max(0,Math.floor(c-R*2));i<Math.min(cols,Math.ceil(c+R*2));i++)local[i]=Math.min(1.3,local[i]+.014*Math.exp(-(((i-c)/R)**2)))}
+  const maxD=(floorY-gBot)*1.15,gH=gBot-gTop,wob=reduce.matches?0:1;
+  let mx=0;
+  ctx.clearRect(0,0,cv.width,cv.height);ctx.fillStyle=ink;
+  for(let i=0;i<cols;i++){
+    const m=Math.min(1.4,g+local[i]);if(m>mx)mx=m;
+    const tgt=m*m*prof[i]*maxD;
+    cur[i]+=reduce.matches?(tgt-cur[i]):(tgt-cur[i])*(tgt>cur[i]?.035:.006);
+    const d=cur[i]+wob*Math.sin(now/650+i*.37)*m*1.6*dpr;
+    const sag=Math.min(gH*.16,cur[i]*.14)*sagP[i],x=i*cw;
+    ctx.drawImage(src,x,0,cw,src.height,x,sag,cw,src.height);
+    let last=-1;for(let k=3;k>=0;k--)if(runs[i*4+k]>=0){last=k;break}
+    let over=0;
+    for(let k=0;k<=last;k++){
+      const yb=runs[i*4+k]+sag,want=Math.max(0,d)*(k===last?1:.12);let len=want;
+      if(yb+len>floorY){over=yb+want-floorY;len=floorY-yb}
+      if(len<.5)continue;
+      ctx.fillRect(x-.5,yb-2*dpr,cw+1,len+2*dpr);
+      if(len>5*dpr&&yb+len<floorY-2){ctx.beginPath();ctx.arc(x+cw/2,yb+len,Math.min(cw*1.7,1.4*dpr+len*.025),0,7);ctx.fill()}
+    }
+    const pt=Math.min(18*dpr,over*.12);pool[i]+=(pt-pool[i])*(pt>pool[i]?.05:.01);
+  }
+  for(let i=1;i<cols;i++)pool[i]=Math.max(pool[i],pool[i-1]*.97);
+  for(let i=cols-2;i>=0;i--)pool[i]=Math.max(pool[i],pool[i+1]*.97);
+  for(let i=0;i<cols;i++)if(pool[i]>.6)ctx.fillRect(i*cw-.5,floorY-pool[i],cw+1,pool[i]);
+  const std=+(0.7+1.9*Math.min(1,mx)).toFixed(1);
+  if(Math.abs(std-lastStd)>.15){gb.setAttribute('stdDeviation',std);lastStd=std}
+  requestAnimationFrame(frame);
+}
+const ro=new ResizeObserver(()=>{if(Math.abs(stage.clientWidth-W)>1||Math.abs(stage.clientHeight-H)>1)resize()});
+new MutationObserver(()=>{readInk();renderSrc()}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{readInk();renderSrc()});
+(async()=>{resize();ro.observe(stage);
+  try{await Promise.all(FONTS.map(F=>document.fonts.load(`${F.w} 100px ${F.f}`,'녹는 글자 Aa')))}catch(_){}
+  renderSrc();requestAnimationFrame(frame)})();
+}
+</script>
+</body>
+</html>
