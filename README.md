@@ -1,4 +1,4 @@
-# 녹는 한글 — Climate Crisis Type Grid
+# Climate Crisis Font — Type Grid
 
 북극 해빙과 지구 기온 데이터로 움직이는 한글 타입 그리드.
 

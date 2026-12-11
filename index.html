@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>녹는 한글 — Climate Crisis Type Grid</title>
-<meta name="description" content="북극 해빙과 기온 데이터로 움직이는 한글 타입 그리드. 얼음이 줄면 글자가 사라지고, 기온이 오르면 물결이 거세집니다.">
+<title>Climate Crisis Font — Type Grid</title>
+<meta name="description" content="Climate Crisis Font — 북극 해빙과 기온 데이터로 녹는 한글 타입 그리드.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -15,11 +15,41 @@
 
 <!-- 01 · 타입 그리드 (한 화면) -->
 <main class="stage video" id="stage">
-  <video class="bgv" id="bgv" src="https://kampanjat.hs.fi/climatefont/img/bg-section-hero-vid.mp4" autoplay muted loop playsinline preload="auto" aria-hidden="true"></video>
+  <!-- 배경: 블루 듀오톤 영상 + 인쇄 질감 -->
+  <div class="duo" aria-hidden="true">
+    <img class="bgimg" id="bgImg" alt="">
+    <video class="bgv" id="bgv" src="https://kampanjat.hs.fi/climatefont/img/bg-section-hero-vid.mp4" autoplay muted loop playsinline preload="auto"></video>
+    <div class="duo-tint"></div>
+    <div class="duo-lines"></div>
+    <div class="duo-grain"></div>
+  </div>
   <canvas id="ice" aria-hidden="true"></canvas>
-  <canvas id="grid" aria-label="녹는 한글 타입 그리드. 글자 수는 북극 해빙 면적, 물결 높이는 지구 기온, 글꼴은 연도를 나타낸다."></canvas>
+  <canvas id="grid" aria-label="Climate Crisis Font 타입 그리드. 글자 수는 북극 해빙 면적, 물결은 지구 기온, 글꼴은 연도를 나타낸다."></canvas>
+  <canvas id="beads" aria-hidden="true"></canvas>
 
-  <a class="brand" href="#top" id="top" aria-label="녹는 한글"><span class="brand-word" id="brandWord">녹는 한글</span></a>
+  <a class="brand" href="./" id="top" aria-label="Climate Crisis Font — 처음 화면으로" title="처음 화면으로"><span class="brand-word" id="brandWord">Climate Crisis Font</span></a>
+
+  <!-- 데이터 주석 (에디토리얼 HUD) -->
+  <div class="hud" aria-hidden="true">
+    <div class="hud-top"><span>ARCTIC SEA ICE INDEX</span><span class="hud-dots">· · · · · · ·</span><span class="live"><i></i>DATA STREAM</span></div>
+    <i class="cross c1"></i><i class="cross c2"></i><i class="cross c3"></i>
+    <figure class="fig">
+      <figcaption><span>FIG.01</span><span>SEPT. SEA ICE EXTENT</span></figcaption>
+      <svg class="spark" id="spark" viewBox="0 0 200 64" preserveAspectRatio="none"><path class="obs" id="sparkObs"/><path class="proj" id="sparkProj"/><line class="mk-glow" id="sparkMkGlow" x1="0" x2="0" y1="0" y2="64"/><line class="mk" id="sparkMk" x1="0" x2="0" y1="0" y2="64"/><line class="mk-spark" id="sparkMkSpark" x1="0" x2="0" y1="0" y2="64"/><circle class="dot" id="sparkDot" r="2.6"/></svg>
+      <div class="fig-axis"><span>1979</span><span>2026</span><span>2050</span></div>
+      <dl class="fig-data">
+        <div><dt>EXTENT</dt><dd id="hudIce">7.05 M KM²</dd></div>
+        <div><dt>Δ 1979</dt><dd id="hudPct">±0.0%</dd></div>
+        <div><dt>GLOBAL TEMP</dt><dd id="hudTemp">+0.38 °C</dd></div>
+        <div><dt>STATUS</dt><dd id="hudStatus">OBSERVED</dd></div>
+      </dl>
+    </figure>
+    <div class="hud-coord">
+      <p>LAT 90°00′00″N · LON 0°00′00″</p>
+      <p>MAPPING · SEA ICE EXTENT → LETTERFORM</p>
+      <p>SOURCE · NSIDC SEA ICE INDEX V4 / NASA GISTEMP V4</p>
+    </div>
+  </div>
 
   <aside class="panel" id="panel" aria-label="그리드 조절">
     <div class="p-head">
@@ -27,85 +57,105 @@
       <button type="button" class="p-min" id="pMin" aria-expanded="true" aria-controls="pBody" aria-label="조절판 접기">−</button>
     </div>
     <div class="p-body" id="pBody">
-      <label class="ctl">
-        <span>문장</span>
-        <input type="text" id="pText" maxlength="24" value="녹기전에지금" spellcheck="false" autocomplete="off">
-      </label>
+      <div class="ctl">
+        <span>LANGUAGE</span>
+        <div class="seg" role="radiogroup" aria-label="언어">
+          <button type="button" role="radio" aria-checked="true" data-lang="ko">KR</button>
+          <button type="button" role="radio" aria-checked="false" data-lang="en">EN</button>
+        </div>
+      </div>
+      <div class="ctl">
+        <span>VIEW</span>
+        <div class="seg" role="radiogroup" aria-label="보기">
+          <button type="button" role="radio" aria-checked="true" data-view="fill">FILL</button>
+          <button type="button" role="radio" aria-checked="false" data-view="outline">OUTLINE</button>
+        </div>
+      </div>
+      <div class="ctl">
+        <div class="ctl-head">
+          <label for="pText">TEXT</label>
+          <div class="aligns" role="radiogroup" aria-label="정렬">
+            <button type="button" role="radio" aria-checked="false" data-align="left" title="왼쪽 정렬" aria-label="왼쪽 정렬"><svg viewBox="0 0 20 16" aria-hidden="true"><path d="M2 3h16M2 7h10M2 11h16M2 15h10"/></svg></button>
+            <button type="button" role="radio" aria-checked="true" data-align="center" title="가운데 정렬" aria-label="가운데 정렬"><svg viewBox="0 0 20 16" aria-hidden="true"><path d="M2 3h16M5 7h10M2 11h16M5 15h10"/></svg></button>
+            <button type="button" role="radio" aria-checked="false" data-align="right" title="오른쪽 정렬" aria-label="오른쪽 정렬"><svg viewBox="0 0 20 16" aria-hidden="true"><path d="M2 3h16M8 7h10M2 11h16M8 15h10"/></svg></button>
+          </div>
+        </div>
+        <textarea id="pText" rows="2" maxlength="80" spellcheck="false" autocomplete="off" placeholder="녹기 전에, 남기고 싶은 말을 적어 보세요" aria-label="그리드에 쓸 문장 (줄바꿈 가능)">녹기 전에, 적어 두세요.</textarea>
+      </div>
       <div class="ctl">
         <span>YEAR <output id="pYearOut">1979</output></span>
         <div class="year-row">
           <button type="button" class="play" id="pPlay" aria-label="재생">▶</button>
+          <span class="yr-end">1979</span>
           <input type="range" autocomplete="off" id="pYear" min="1979" max="2050" step="1" value="1979" aria-label="연도">
-        </div>
-        <div class="ticks"><span>1979</span><span class="now" id="pNow">2026</span><span>2050</span></div>
-      </div>
-      <label class="ctl"><span>글자 크기 <output id="pSizeOut">72</output></span><input type="range" autocomplete="off" id="pSize" min="24" max="140" value="72"></label>
-      <label class="ctl"><span>렌즈 크기 <output id="pSunOut">100%</output></span><input type="range" autocomplete="off" id="pSun" min="40" max="350" value="100" aria-label="유리 렌즈(커서) 크기"></label>
-      <div class="ctl">
-        <span>모션</span>
-        <div class="seg" role="radiogroup" aria-label="모션">
-          <button type="button" role="radio" aria-checked="true" data-motion="wave">Wave</button>
-          <button type="button" role="radio" aria-checked="false" data-motion="tumble">Tumble</button>
-          <button type="button" role="radio" aria-checked="false" data-motion="zoom">Zoom</button>
-          <button type="button" role="radio" aria-checked="false" data-motion="punch">Punch</button>
+          <span class="yr-end">2050</span>
         </div>
       </div>
-      <div class="row2">
-        <label class="ctl"><span>이징</span>
-          <select id="pEase">
-            <option value="sine">Sine</option><option value="cubic">Cubic</option><option value="expo">Expo</option>
-            <option value="back" selected>Back</option><option value="bounce">Bounce</option><option value="elastic">Elastic</option>
-          </select>
-        </label>
-        <label class="ctl"><span>입체</span>
-          <select id="pExt">
-            <option value="off" selected>끔</option><option value="solid">단색</option><option value="assorted">여러색</option>
-          </select>
-        </label>
-      </div>
+      <label class="ctl"><span>TYPE SIZE <output id="pSizeOut">72</output></span><div class="year-row"><span class="yr-end">24</span><input type="range" autocomplete="off" id="pSize" min="24" max="140" value="72" aria-label="글자 크기"><span class="yr-end">140</span></div></label>
+      <label class="ctl"><span>CO₂ LEVEL <output id="pSunOut">419 ppm</output></span><div class="year-row"><span class="yr-end">280</span><input type="range" autocomplete="off" id="pSun" min="40" max="350" value="100" aria-label="이산화탄소 농도 — 높을수록 햇빛 렌즈가 커져 더 넓게 녹는다"><span class="yr-end">1000</span></div></label>
       <div class="ctl">
-        <span>글자 색</span>
+        <span>TYPE COLOR</span>
         <div class="inks" role="radiogroup" aria-label="글자 색">
-          <button type="button" role="radio" aria-checked="true" data-ink="auto" class="ink-auto" title="기본" aria-label="기본"></button>
-          <button type="button" role="radio" aria-checked="false" data-ink="#8fd8f7" style="--c:#8fd8f7" title="하늘" aria-label="하늘"></button>
-          <button type="button" role="radio" aria-checked="false" data-ink="#3d7bff" style="--c:#3d7bff" title="파랑" aria-label="파랑"></button>
-          <button type="button" role="radio" aria-checked="false" data-ink="#1b2a6b" style="--c:#1b2a6b" title="남색" aria-label="남색"></button>
-          <button type="button" role="radio" aria-checked="false" data-ink="#00e5ff" style="--c:#00e5ff" title="형광 시안" aria-label="형광 시안"></button>
-          <button type="button" role="radio" aria-checked="false" data-ink="#00ffc8" style="--c:#00ffc8" title="형광 민트" aria-label="형광 민트"></button>
-          <button type="button" role="radio" aria-checked="false" data-ink="#39ff14" style="--c:#39ff14" title="형광 그린" aria-label="형광 그린"></button>
-          <button type="button" role="radio" aria-checked="false" data-ink="#b6ff00" style="--c:#b6ff00" title="형광 라임" aria-label="형광 라임"></button>
-          <button type="button" role="radio" aria-checked="false" data-ink="#f2ff00" style="--c:#f2ff00" title="형광 옐로" aria-label="형광 옐로"></button>
-          <button type="button" role="radio" aria-checked="false" data-ink="#ffd84d" style="--c:#ffd84d" title="노랑" aria-label="노랑"></button>
-          <button type="button" role="radio" aria-checked="false" data-ink="#ffb000" style="--c:#ffb000" title="앰버" aria-label="앰버"></button>
-          <button type="button" role="radio" aria-checked="false" data-ink="#ff6a00" style="--c:#ff6a00" title="형광 오렌지" aria-label="형광 오렌지"></button>
-          <button type="button" role="radio" aria-checked="false" data-ink="#ff3b30" style="--c:#ff3b30" title="형광 레드" aria-label="형광 레드"></button>
-          <button type="button" role="radio" aria-checked="false" data-ink="#ff2b7a" style="--c:#ff2b7a" title="형광 로즈" aria-label="형광 로즈"></button>
-          <button type="button" role="radio" aria-checked="false" data-ink="#ff2bd6" style="--c:#ff2bd6" title="형광 핑크" aria-label="형광 핑크"></button>
-          <button type="button" role="radio" aria-checked="false" data-ink="#d14dff" style="--c:#d14dff" title="형광 퍼플" aria-label="형광 퍼플"></button>
-          <button type="button" role="radio" aria-checked="false" data-ink="#8a2bff" style="--c:#8a2bff" title="형광 바이올렛" aria-label="형광 바이올렛"></button>
-          <button type="button" role="radio" aria-checked="false" data-ink="#ffffff" style="--c:#ffffff" title="흰색" aria-label="흰색"></button>
-          <button type="button" role="radio" aria-checked="false" data-ink="#8a949a" style="--c:#8a949a" title="회색" aria-label="회색"></button>
+          <button type="button" role="radio" aria-checked="false" data-ink="#ff2d2d" style="--c:#ff2d2d" title="Red" aria-label="레드"></button>
+          <button type="button" role="radio" aria-checked="false" data-ink="#00e5ff" style="--c:#00e5ff" title="Neon Cyan" aria-label="형광 시안"></button>
+          <button type="button" role="radio" aria-checked="false" data-ink="#00ffc8" style="--c:#00ffc8" title="Neon Mint" aria-label="형광 민트"></button>
+          <button type="button" role="radio" aria-checked="false" data-ink="#ff00d4" style="--c:#ff00d4" title="Magenta" aria-label="마젠타"></button>
+          <button type="button" role="radio" aria-checked="true" data-ink="#ffffff" style="--c:#ffffff" title="White" aria-label="화이트"></button>
+          <button type="button" role="radio" aria-checked="false" data-ink="#000000" style="--c:#000000" title="Black" aria-label="블랙" class="ink-black"></button>
           <label class="ink-pick" role="radio" aria-checked="false" title="직접 고르기"><input type="color" id="pInkPick" value="#ff8a3d" aria-label="직접 고르기"></label>
         </div>
       </div>
       <div class="ctl">
-        <span>배경</span>
+        <span>BACKGROUND</span>
         <div class="seg" role="radiogroup" aria-label="배경">
-          <button type="button" role="radio" aria-checked="true" data-bg="video">영상</button>
-          <button type="button" role="radio" aria-checked="false" data-bg="dark">검정</button>
-          <button type="button" role="radio" aria-checked="false" data-bg="light">흰색</button>
+          <button type="button" role="radio" aria-checked="true" data-bg="video">VIDEO</button>
+          <button type="button" role="radio" aria-checked="false" data-bg="image" title="Uploaded background image">IMAGE</button>
+          <button type="button" role="radio" aria-checked="false" data-bg="dark">BLACK</button>
+          <button type="button" role="radio" aria-checked="false" data-bg="light">WHITE</button>
         </div>
+        <div class="thumbs" id="thumbs" role="radiogroup" aria-label="배경 이미지">
+          <button type="button" class="thumb" role="radio" aria-checked="false" data-src="img/bg-glacier-calving.jpg" title="무너지는 빙하" style="background-image:url('img/bg-glacier-calving.jpg')"></button>
+          <button type="button" class="thumb" role="radio" aria-checked="false" data-src="img/bg-ice-floe.webp" title="부서지는 해빙" style="background-image:url('img/bg-ice-floe.webp')"></button>
+          <button type="button" class="thumb" role="radio" aria-checked="false" data-src="img/bg-polar-bears-2.webp" title="유빙 위의 북극곰" style="background-image:url('img/bg-polar-bears-2.webp')"></button>
+          <button type="button" class="thumb" role="radio" aria-checked="false" data-src="img/bg-polar-bear-floe.webp" title="부서진 유빙 위의 북극곰" style="background-image:url('img/bg-polar-bear-floe.webp')"></button>
+        </div>
+        <label class="bgup" title="기후위기를 보여 주는 사진을 골라 배경으로 깔아요 (여러 장 가능)">＋ UPLOAD BACKGROUND<input type="file" id="pBgFile" accept="image/*" multiple></label>
+        <button type="button" class="bgup gal" id="pGallery" title="올린 배경 이미지를 한눈에 보기"><svg class="gal-ico" viewBox="0 0 20 16" aria-hidden="true"><rect x="4.5" y="1" width="14.5" height="11" rx="1"/><path d="M1 4.5v10.5h14"/><circle cx="9" cy="4.8" r="1.4"/><path d="M5 11.5l4.2-3.8 2.6 2.3 2.4-2 4.3 3.5"/></svg>VIEW BACKGROUNDS <span id="galCount">(4)</span></button>
       </div>
-      <div class="saves">
-        <button type="button" class="save" id="pSave">PNG 저장</button>
-        <button type="button" class="save" id="pSvg">SVG 저장</button>
+      <div class="ctl export">
+        <span>EXPORT</span>
+        <div class="ratios" role="radiogroup" aria-label="내보내기 비율">
+          <label><input type="radio" name="ratio" value="window" data-ratio checked> Window Size</label>
+          <label><input type="radio" name="ratio" value="vertical" data-ratio> Vertical, 9:16</label>
+          <label><input type="radio" name="ratio" value="square" data-ratio> Square, 1:1</label>
+        </div>
+        <div class="saves">
+          <button type="button" class="save" id="pSave">SAVE PNG</button>
+          <button type="button" class="save" id="pJpg">SAVE JPG</button>
+          <button type="button" class="save" id="pSvg">SAVE SVG</button>
+          <button type="button" class="save" id="pMp4" title="움직이는 화면을 6초 동안 녹화">SAVE MP4</button>
+        </div>
       </div>
     </div>
   </aside>
 
+  <!-- 배경 이미지 모아보기 창 -->
+  <div class="gallery" id="gallery" role="dialog" aria-modal="true" aria-labelledby="galTitle" hidden>
+    <div class="gal-box">
+      <div class="gal-head">
+        <span id="galTitle">BACKGROUND IMAGES</span>
+        <span class="gal-sub">CLICK TO SET AS BACKGROUND</span>
+        <button type="button" class="gal-x" id="galClose" aria-label="닫기">✕</button>
+      </div>
+      <div class="gal-grid" id="galGrid"></div>
+      <p class="gal-note">Uploaded images stay in this browser only — they are not sent anywhere.</p>
+    </div>
+  </div>
+
 </main>
 
 <script src="data.js"></script>
+<script src="lib/opentype.min.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
